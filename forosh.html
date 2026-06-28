@@ -1,0 +1,271 @@
+<!DOCTYPEtn html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فروشگاه و سیستم نظرسنجی</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vazirmatn Font -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f8fafc;
+        }
+        .hidden { display: none !important; }
+        .rating-btn { transition: all 0.2s ease; }
+        .rating-b:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- نوار ناوبری -->
+    <nav class="bg-emerald-600 text-white shadow-lg p-4 flex justify-between items-center">
+        <h1 class="text-xl font-bold flex items-center gap-2">
+            <span>🛒</span> فروشگاه آنلاین
+        </h1>
+        <div id="user-info" class="hidden flex items-center gap-4">
+            <span id="welcome-msg" class="text-sm font-medium"></span>
+            <button onclick="downloadJSON()" class="bg-emerald-800 hover:bg-emerald-900 px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-2">
+                📥 دانلود JSON
+            </button>
+            <button onclick="logout()" class="bg-rose-500 hover:bg-rose-600 px-3 py-1.5 rounded-lg text-sm transition">خروج</button>
+        </div>
+    </nav>
+
+    <!-- محتوای اصلی -->
+    <main class="flex-grow p-4 md:p-8 flex items-center justify-center">
+
+        <!-- 1. صفحه ورود (لاگین) -->
+        <div id="login-view" class="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 border border-slate-100">
+            <div class="text-center mb-8">
+                <span class="text-5xl mb-4 block">🛍️</span>
+                <h2 class="text-2xl font-bold text-slate-700">ورود به پنل فروشگاه</h2>
+            </div>
+            
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">نام کاربری</label>
+                    <input type="text" id="username" required class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:outline-none text-left" dir="ltr" placeholder="مثلاً: food_user">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">رمز عبور</label>
+                    <input type="password" id="password" required class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 focus:outline-none text-left" dir="ltr" placeholder="••••••••">
+                </div>
+                <div id="login-error" class="text-rose-500 text-sm hidden text-center bg-rose-50 p-2 rounded-lg">نام کاربری یا رمز عبور اشتباه است!</div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl transition duration-200 shadow-md hover:shadow-lg">ورود به سیستم</button>
+            </form>
+            
+            <div class="mt-8 p-4 bg-slate-50 rounded-xl border border-slate-200 text-sm text-slate-600 leading-relaxed">
+                <strong class="text-slate-800">راهنمای ورود خریداران:</strong><br>
+                <div class="mt-2 space-y-2">
+                    <div class="flex justify-between items-center bg-white p-2 rounded border">
+                        <span>بخش خوراکی:</span>
+                        <code class="bg-slate-100 px-2 py-1 rounded text-emerald-700">food_user / 123</code>
+                    </div>
+                    <div class="flex justify-between items-center bg-white p-2 rounded border">
+                        <span>بخش بهداشتی:</span>
+                        <code class="bg-slate-100 px-2 py-1 rounded text-blue-700">health_user / 456</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. داشبورد محصولات (به صورت پویا پر می‌شود) -->
+        <div id="dashboard-view" class="hidden w-full max-w-5xl space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 flex justify-between items-center">
+                <h2 id="dashboard-title" class="text-2xl font-bold text-slate-800">داشبورد محصولات</h2>
+                <span id="dashboard-icon" class="text-3xl"></span>
+            </div>
+
+            <!-- گرید محصولات -->
+            <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- محصولات با جاوا اسکریپت در اینجا ساخته می‌شوند -->
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- پایگاه داده اولیه ---
+        const defaultData = {
+            users: [
+                { id: "u1", username: "food_user", password: "123", category: "food", name: "خریدار محصولات خوراکی" },
+                { id: "u2", username: "health_user", password: "456", category: "health", name: "خریدار محصولات بهداشتی" }
+            ],
+            products: [
+                { id: "p1", name: "بیسکویت شکلاتی", category: "food", image: "🍪", desc: "ترد و خوشمزه با تکه‌های شکلات" },
+                { id: "p2", name: "آبمیوه پرتقال", category: "food", image: "🧃", desc: "۱۰۰٪ طبیعی و سرشار از ویتامین C" },
+                { id: "p3", name: "پفک نمکی", category: "food", image: "🧀", desc: "اسنک پنیری محبوب" },
+                { id: "p4", name: "شامپو ضد ریزش", category: "health", image: "🧴", desc: "تقویت کننده ریشه مو" },
+                { id: "p5", name: "صابون عصاره زیتون", category: "health", image: "🧼", desc: "نرم کننده و مرطوب کننده پوست" },
+                { id: "p6", name: "مسواک زغالی", category: "health", image: "🪥", desc: "سفید کننده دندان با برس نرم" }
+            ],
+            ratings: [] // آرایه‌ای برای ذخیره نظرات کاربران
+        };
+
+        let db = {};
+        let currentUser = null;
+
+        // --- راه‌اندازی برنامه ---
+        function initApp() {
+            const savedData = localStorage.getItem('storeDB');
+            if (savedData) {
+                db = JSON.parse(savedData);
+            } else {
+                db = defaultData;
+                saveToDB();
+            }
+        }
+
+        function saveToDB() {
+            localStorage.setItem('storeDB', JSON.stringify(db));
+        }
+
+        // --- بخش احراز هویت ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const userInp = document.getElementById('username').value.trim();
+            const passInp = document.getElementById('password').value.trim();
+            const errorDiv = document.getElementById('login-error');
+
+            const user = db.users.find(u => u.username === userInp && u.password === passInp);
+
+            if (user) {
+                errorDiv.classList.add('hidden');
+                currentUser = user;
+                
+                // تنظیم هدر
+                document.getElementById('welcome-msg').innerText = `${user.name} عزیز، خوش آمدید`;
+                document.getElementById('user-info').classList.remove('hidden');
+                
+                // مخفی کردن لاگین و نمایش داشبورد
+                document.getElementById('login-view').classList.add('hidden');
+                document.getElementById('dashboard-view').classList.remove('hidden');
+                document.getElementById('login-form').reset();
+                
+                loadDashboard();
+            } else {
+                errorDiv.classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('user-info').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+        }
+
+        // --- رندر داشبورد محصولات ---
+        function loadDashboard() {
+            const titleEl = document.getElementById('dashboard-title');
+            const iconEl = document.getElementById('dashboard-icon');
+            const gridEl = document.getElementById('products-grid');
+            
+            gridEl.innerHTML = ''; // پاکسازی گرید
+
+            // تنظیم عنوان بر اساس نوع کاربر
+            if (currentUser.category === 'food') {
+                titleEl.innerText = 'بخش محصولات خوراکی';
+                iconEl.innerText = '🍕';
+                document.querySelector('nav').className = 'bg-orange-500 text-white shadow-lg p-4 flex justify-between items-center';
+            } else {
+                titleEl.innerText = 'بخش محصولات بهداشتی';
+                iconEl.innerText = '🛁';
+                document.querySelector('nav').className = 'bg-blue-600 text-white shadow-lg p-4 flex justify-between items-center';
+            }
+
+            // فیلتر کردن محصولات بر اساس دسترسی کاربر
+            const allowedProducts = db.products.filter(p => p.category === currentUser.category);
+
+            allowedProducts.forEach(product => {
+                // بررسی اینکه آیا کاربر فعلی به این محصول امتیاز داده است یا خیر
+                const userRatingObj = db.ratings.find(r => r.productId === product.id && r.userId === currentUser.id);
+                const currentRating = userRatingObj ? userRatingObj.rating : null;
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl shadow p-5 border border-slate-100 flex flex-col justify-between hover:shadow-md transition';
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="text-6xl text-center mb-4 bg-slate-50 rounded-xl py-6">${product.image}</div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-1">${product.name}</h3>
+                        <p class="text-slate-500 text-sm mb-6">${product.desc}</p>
+                    </div>
+                    
+                    <div class="border-t pt-4">
+                        <p class="text-sm font-medium text-slate-700 mb-3 text-center">ثبت امتیاز شما:</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <button onclick="submitRating('${product.id}', 'خیلی خوب')" 
+                                class="rating-btn px-3 py-1.5 rounded-lg text-sm font-medium ${currentRating === 'خیلی خوب' ? 'bg-green-500 text-white ring-2 ring-green-300' : 'bg-slate-100 text-slate-700 hover:bg-green-100 hover:text-green-700'}">
+                                😍 خیلی خوب
+                            </button>
+                            <button onclick="submitRating('${product.id}', 'خوب')" 
+                                class="rating-btn px-3 py-1.5 rounded-lg text-sm font-medium ${currentRating === 'خوب' ? 'bg-blue-500 text-white ring-2 ring-blue-300' : 'bg-slate-100 text-slate-700 hover:bg-blue-100 hover:text-blue-700'}">
+                                😊 خوب
+                            </button>
+                            <button onclick="submitRating('${product.id}', 'متوسط')" 
+                                class="rating-btn px-3 py-1.5 rounded-lg text-sm font-medium ${currentRating === 'متوسط' ? 'bg-yellow-500 text-white ring-2 ring-yellow-300' : 'bg-slate-100 text-slate-700 hover:bg-yellow-100 hover:text-yellow-700'}">
+                                😐 متوسط
+                            </button>
+                        </div>
+                        
+                        ${currentRating ? 
+                            `<div class="mt-3 bg-emerald-50 text-emerald-700 text-sm p-2 rounded-lg text-center border border-emerald-100">
+                                امتیاز ثبت شده شما: <strong>${currentRating}</strong>
+                            </div>` 
+                            : 
+                            `<div class="mt-3 bg-slate-50 text-slate-400 text-sm p-2 rounded-lg text-center">
+                                هنوز امتیازی ثبت نکرده‌اید
+                            </div>`
+                        }
+                    </div>
+                `;
+                gridEl.appendChild(card);
+            });
+        }
+
+        // --- ثبت امتیاز ---
+        function submitRating(productId, ratingValue) {
+            // پیدا کردن امتیاز قبلی همین کاربر برای همین محصول
+            const existingRatingIndex = db.ratings.findIndex(r => r.productId === productId && r.userId === currentUser.id);
+            
+            if (existingRatingIndex !== -1) {
+                // بروزرسانی امتیاز قبلی
+                db.ratings[existingRatingIndex].rating = ratingValue;
+            } else {
+                // ثبت امتیاز جدید
+                db.ratings.push({
+                    productId: productId,
+                    userId: currentUser.id,
+                    rating: ratingValue,
+                    date: new Date().toLocaleDateString('fa-IR')
+                });
+            }
+
+            saveToDB(); // ذخیره در لوکال استوریج
+            loadDashboard(); // رندر مجدد داشبورد برای نمایش تغییر رنگ دکمه‌ها
+        }
+
+        // --- دانلود فایل JSON ---
+        function downloadJSON() {
+            const dataStr = JSON.stringify(db, null, 4);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'store_ratings.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // اجرای اولیه
+        initApp();
+    </script>
+</body>
+</html>
